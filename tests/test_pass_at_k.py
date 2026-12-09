@@ -187,3 +187,11 @@ def test_full_task_name_beats_truncated_trial_name():
     result = {"task_name": "handshake-ai/atlas-finance-internal-alderwick-env3-task-01",
               "trial_name": "atlas-finance-internal-alderwi__xyz"}
     assert pk.task_name_of(Path("atlas-finance-internal-alderwi__xyz"), result) == result["task_name"]
+
+
+def test_v2_rule_counts_weight_three_as_critical():
+    missed_three = [crit(3, False), crit(2, True)]
+    assert pk.judge_pass(info(missed_three), rubric=missed_three, atlas_version="v2.0")[0] is False
+    assert pk.judge_pass(info(missed_three), rubric=missed_three, atlas_version="v1.1")[0] is True
+    passing = [crit(3, True), crit(2, False), crit(-1, False)]
+    assert pk.judge_pass(info(passing), rubric=passing, atlas_version="v2.0")[0] is True

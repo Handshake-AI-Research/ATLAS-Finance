@@ -9,7 +9,9 @@ import json
 import sys
 from pathlib import Path
 
-from atlas_finance import postprocess, reporting
+import pytest
+
+from atlas_finance import postprocess, releases, reporting
 
 COMMIT = "a" * 40
 RUBRIC = [
@@ -35,10 +37,10 @@ def task_tests(tmp_path: Path) -> Path:
     return tests
 
 
-def judge_output(tmp_path: Path, met: list[bool], reward: float) -> Path:
+def judge_output(tmp_path: Path, met: list[bool], reward: float, rubric=RUBRIC) -> Path:
     grader = tmp_path / "grader"
     grader.mkdir()
-    results = [dict(c, met=m) for c, m in zip(RUBRIC, met)]
+    results = [dict(c, met=m) for c, m in zip(rubric, met)]
     (grader / "info.json").write_text(json.dumps({"reward": reward, "criterion_results": results}))
     (grader / "reward.json").write_text(json.dumps({"reward": reward}))
     return grader
@@ -128,3 +130,50 @@ def test_data_version_must_match_the_pass_rule(monkeypatch, tmp_path):
     code, out = run(monkeypatch, tmp_path)
     assert code == 2 and read(out, "reward.json")["pass"] is None
     assert "does not match the pinned benchmark data version" in read(out, "pass_rate.json")["error"]
+
+
+RUBRIC_V2 = [
+    {"criterion": "critical", "weight": 3},
+    {"criterion": "minor", "weight": 2},
+    {"criterion": "penalty", "weight": -1},
+]
+
+
+def v2_task_tests(tmp_path: Path) -> None:
+    tests = task_tests(tmp_path)
+    (tests / "rubric.json").write_text(json.dumps(RUBRIC_V2))
+    (tests / "pass_rules.json").write_text(json.dumps({"atlas_version": "v2.0"}))
+    manifest = json.loads((tests / "provenance.json").read_text())
+    manifest["huggingface"].update(benchmark_version="v2.0.0", revision=None)
+    (tests / "provenance.json").write_text(json.dumps(manifest))
+
+
+def test_v2_weight_three_is_critical(monkeypatch, tmp_path):
+    v2_task_tests(tmp_path)
+    judge_output(tmp_path, [False, True, False], 0.4, RUBRIC_V2)
+    code, out = run(monkeypatch, tmp_path)
+    assert code == 0 and read(out, "reward.json") == {"reward": 0.4, "pass": 0, "is_refusal": 0}
+    assert read(out, "pass_rate.json")["atlas_version"] == "v2.0"
+
+
+def test_missing_deliverable_scores_zero(monkeypatch, tmp_path):
+    v2_task_tests(tmp_path)
+    code, out = run(monkeypatch, tmp_path, "--agent-fault-reason", "deliverable submitted_output.xlsx not found")
+    assert code == 0
+    assert read(out, "reward.json") == {"reward": 0.0, "pass": 0, "is_refusal": 0}
+    assert (out / "reward.txt").read_text() == "0.0\n"
+    diagnostic = read(out, "pass_rate.json")
+    assert diagnostic["valid"] is True and diagnostic["passed"] is False
+    job = tmp_path / "jobs" / "job-1"
+    trial = job / "trials" / "atlas-finance-env1-task-01__x"
+    (trial / "verifier").mkdir(parents=True)
+    (trial / "result.json").write_text(json.dumps({"task_name": "handshake-ai/atlas-finance-env1-task-01"}))
+    for name in ("reward.json", "pass_rate.json"):
+        (trial / "verifier" / name).write_text((out / name).read_text())
+    [attempt] = reporting.collect_attempts([job], "v2.0")
+    assert (attempt["passed"], attempt["reward"], attempt["benchmark_version"]) == (False, 0.0, "v2.0.0")
+
+
+def test_unpublished_release_cannot_be_downloaded(tmp_path):
+    with pytest.raises(ValueError, match="not published on Hugging Face yet"):
+        releases.download_release("v2.0.0", tmp_path)
