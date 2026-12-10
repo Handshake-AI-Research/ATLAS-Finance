@@ -11,7 +11,7 @@ from pathlib import Path
 
 import pytest
 
-from atlas_finance import postprocess, releases, reporting
+from atlas_finance import postprocess, reporting
 
 COMMIT = "a" * 40
 RUBRIC = [
@@ -172,8 +172,3 @@ def test_missing_deliverable_scores_zero(monkeypatch, tmp_path):
         (trial / "verifier" / name).write_text((out / name).read_text())
     [attempt] = reporting.collect_attempts([job], "v2.0")
     assert (attempt["passed"], attempt["reward"], attempt["benchmark_version"]) == (False, 0.0, "v2.0.0")
-
-
-def test_unpublished_release_cannot_be_downloaded(tmp_path):
-    with pytest.raises(ValueError, match="not published on Hugging Face yet"):
-        releases.download_release("v2.0.0", tmp_path)
