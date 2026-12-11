@@ -19,7 +19,7 @@ PACK_COUNT = 13
 RELEASES = {
     "v1.0.0": {"revision": "1be554dfcbaeb55a76ba40bb1d8468195ffd06d9", "scoring_version": "v1.0"},
     "v1.1.0": {"revision": "2adfdd89ce74ff62d84f4a7a293c9f104d82f07b", "scoring_version": "v1.1"},
-    "v2.0.0": {"revision": "9fe053f08a33b00117776260c80502467d42a50e", "scoring_version": "v2.0"},
+    "v2.0.0": {"revision": None, "scoring_version": "v2.0"},
 }
 LATEST = "v1.1.0"
 

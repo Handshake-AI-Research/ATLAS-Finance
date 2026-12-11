@@ -8,7 +8,7 @@ from operator import ge, gt
 RULES = {
     "v1.0": {"operator": ">=", "threshold": 3},
     "v1.1": {"operator": ">", "threshold": 5},
-    "v2.0": {"operator": ">=", "threshold": 3},
+    "v2.0": {"operator": ">=", "threshold": 10},
 }
 DEFAULT_VERSION = "v1.1"
 

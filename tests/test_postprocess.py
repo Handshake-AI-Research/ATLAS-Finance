@@ -133,9 +133,9 @@ def test_data_version_must_match_the_pass_rule(monkeypatch, tmp_path):
 
 
 RUBRIC_V2 = [
-    {"criterion": "critical", "weight": 3},
-    {"criterion": "minor", "weight": 2},
-    {"criterion": "penalty", "weight": -1},
+    {"criterion": "critical", "weight": 10},
+    {"criterion": "minor", "weight": 6},
+    {"criterion": "penalty", "weight": -3},
 ]
 
 
@@ -148,7 +148,7 @@ def v2_task_tests(tmp_path: Path) -> None:
     (tests / "provenance.json").write_text(json.dumps(manifest))
 
 
-def test_v2_weight_three_is_critical(monkeypatch, tmp_path):
+def test_v2_weight_ten_is_critical(monkeypatch, tmp_path):
     v2_task_tests(tmp_path)
     judge_output(tmp_path, [False, True, False], 0.4, RUBRIC_V2)
     code, out = run(monkeypatch, tmp_path)

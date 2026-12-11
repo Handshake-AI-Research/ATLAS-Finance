@@ -189,9 +189,8 @@ def test_full_task_name_beats_truncated_trial_name():
     assert pk.task_name_of(Path("atlas-finance-internal-alderwi__xyz"), result) == result["task_name"]
 
 
-def test_v2_rule_counts_weight_three_as_critical():
-    missed_three = [crit(3, False), crit(2, True)]
-    assert pk.judge_pass(info(missed_three), rubric=missed_three, atlas_version="v2.0")[0] is False
-    assert pk.judge_pass(info(missed_three), rubric=missed_three, atlas_version="v1.1")[0] is True
-    passing = [crit(3, True), crit(2, False), crit(-1, False)]
-    assert pk.judge_pass(info(passing), rubric=passing, atlas_version="v2.0")[0] is True
+def test_v2_rule_counts_weight_ten_as_critical():
+    missed_ten = [crit(10, False), crit(6, True)]
+    assert pk.judge_pass(info(missed_ten), rubric=missed_ten, atlas_version="v2.0")[0] is False
+    missed_six = [crit(10, True), crit(6, False), crit(-3, False)]
+    assert pk.judge_pass(info(missed_six), rubric=missed_six, atlas_version="v2.0")[0] is True
