@@ -19,8 +19,9 @@ PACK_COUNT = 13
 RELEASES = {
     "v1.0.0": {"revision": "1be554dfcbaeb55a76ba40bb1d8468195ffd06d9", "scoring_version": "v1.0"},
     "v1.1.0": {"revision": "2adfdd89ce74ff62d84f4a7a293c9f104d82f07b", "scoring_version": "v1.1"},
+    "v2.0.0": {"revision": "e42a187babf48a805b4aeb377ef62c866919c18b", "scoring_version": "v2.0"},
 }
-LATEST = "v1.1.0"
+LATEST = "v2.0.0"
 
 
 def sha256(path: Path) -> str:
@@ -41,6 +42,8 @@ def download_release(version: str, data_dir: Path, *, index_only: bool = False) 
     from huggingface_hub import HfApi, hf_hub_download
 
     revision = RELEASES[version]["revision"]
+    if revision is None:
+        raise ValueError(f"{version} is not published on Hugging Face yet")
     data_dir.mkdir(parents=True, exist_ok=True)
     info = HfApi().dataset_info(HF_REPOSITORY, revision=revision, files_metadata=True)
     if info.sha != revision:
